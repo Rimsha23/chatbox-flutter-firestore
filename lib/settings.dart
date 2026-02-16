@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_firebase_practice/l10n/app_localizations.dart';
+import 'package:flutter_firebase_practice/language_page.dart';
 
 import 'package:flutter_firebase_practice/models/usermodel.dart';
+import 'package:flutter_firebase_practice/send_notification_page.dart';
+import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class Settingspage extends StatefulWidget {
   final UserModel? user;
@@ -11,6 +16,15 @@ class Settingspage extends StatefulWidget {
 }
 
 class _SettingspageState extends State<Settingspage> {
+  Future<void> logout(BuildContext context) async {
+  final SharedPreferences prefs = await SharedPreferences.getInstance();
+  await prefs.remove('action'); 
+
+  Navigator.pushReplacement(
+    context,
+    MaterialPageRoute(builder: (context) => const LanguagePage()),
+  );
+}
   @override
   Widget build(BuildContext context) {
     var height = MediaQuery.of(context).size.height;
@@ -30,7 +44,7 @@ class _SettingspageState extends State<Settingspage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    "Settings",
+                    AppLocalizations.of(context)!.settings,
                     style: TextStyle(
                       fontSize: 20,
                       color: Colors.white,
@@ -93,7 +107,7 @@ class _SettingspageState extends State<Settingspage> {
                                       ),
                                     ),
                                   ),
-                                  Container(
+                                  SizedBox(
                                     width: 180,
                                     child: Column(
                                       crossAxisAlignment:
@@ -114,6 +128,33 @@ class _SettingspageState extends State<Settingspage> {
                                             color: Colors.grey,
                                           ),
                                         ),
+                                        InkWell(child: Text('Change Theme', style: TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.grey,
+                                          ),), onTap: (){
+                                           Get.bottomSheet(Container(
+               decoration: BoxDecoration(color:const Color.fromARGB(255, 152, 194, 228),borderRadius: BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20)))
+               , 
+               child: Column(
+                children: [
+                  ListTile(
+                    leading: Icon(Icons.light_mode),
+                    title: Text('Light Theme',  ),
+                    onTap: () {
+                      Get.changeTheme(ThemeData.light());
+                    },
+                  ),
+                   ListTile(
+                    leading: Icon(Icons.dark_mode),
+                    title: Text('Dark Theme'),
+                    onTap: () {
+                      Get.changeTheme(ThemeData.dark());
+                    },
+                  )
+                ],
+               ),
+               ));
+                                        },)
                                       ],
                                     ),
                                   ),
@@ -157,14 +198,14 @@ class _SettingspageState extends State<Settingspage> {
                                           MainAxisAlignment.center,
                                       children: [
                                         Text(
-                                          "Account",
+                                         AppLocalizations.of(context)!.account,
                                           style: TextStyle(
                                             fontSize: 17,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
                                         Text(
-                                          "Privacy , Security, Change number",
+                                          "${AppLocalizations.of(context)!.privacy} , ${AppLocalizations.of(context)!.security}, ${AppLocalizations.of(context)!.changeNumber}",
                                           style: TextStyle(
                                             fontSize: 12,
                                             color: Colors.grey,
@@ -205,14 +246,14 @@ class _SettingspageState extends State<Settingspage> {
                                           MainAxisAlignment.center,
                                       children: [
                                         Text(
-                                          "Chat",
+                                          AppLocalizations.of(context)!.chat,
                                           style: TextStyle(
                                             fontSize: 17,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
                                         Text(
-                                          "Chat history , themes , wallpapers ",
+                                          "${AppLocalizations.of(context)!.chatHistory} , ${AppLocalizations.of(context)!.themes} , ${AppLocalizations.of(context)!.wallpapers} ",
                                           style: TextStyle(
                                             fontSize: 12,
                                             color: Colors.grey,
@@ -246,27 +287,32 @@ class _SettingspageState extends State<Settingspage> {
                                       ),
                                     ),
                                     SizedBox(width: 20),
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Text(
-                                          "Notifications",
-                                          style: TextStyle(
-                                            fontSize: 17,
-                                            fontWeight: FontWeight.w500,
+                                    InkWell(
+                                      onTap: () {
+                                        Navigator.push(context, MaterialPageRoute(builder: (builder)=> SendNotificationPage()));
+                                      },
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Text(
+                                           AppLocalizations.of(context)!.notifications,
+                                            style: TextStyle(
+                                              fontSize: 17,
+                                              fontWeight: FontWeight.w500,
+                                            ),
                                           ),
-                                        ),
-                                        Text(
-                                          "Messages , groups and others",
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: Colors.grey,
+                                          Text(
+                                            "${AppLocalizations.of(context)!.messages} , ${AppLocalizations.of(context)!.groups} , ${AppLocalizations.of(context)!.others}",
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: Colors.grey,
+                                            ),
                                           ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -301,14 +347,14 @@ class _SettingspageState extends State<Settingspage> {
                                           MainAxisAlignment.center,
                                       children: [
                                         Text(
-                                          "Help",
+                                         AppLocalizations.of(context)!.help,
                                           style: TextStyle(
                                             fontSize: 17,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
                                         Text(
-                                          "Help center , contact us , customer support",
+                                          "${AppLocalizations.of(context)!.helpCenter} , ${AppLocalizations.of(context)!.contactUs} , ${AppLocalizations.of(context)!.customerSupport}",
                                           style: TextStyle(
                                             fontSize: 12,
                                             color: Colors.grey,
@@ -349,7 +395,7 @@ class _SettingspageState extends State<Settingspage> {
                                           MainAxisAlignment.center,
                                       children: [
                                         Text(
-                                          "Invite a friend",
+                                          AppLocalizations.of(context)!.inviteFriend,
                                           style: TextStyle(
                                             fontSize: 17,
                                             fontWeight: FontWeight.w500,
@@ -360,6 +406,52 @@ class _SettingspageState extends State<Settingspage> {
                                   ],
                                 ),
                               ),
+                               InkWell(
+                                onTap: () {
+                                  logout(context);
+                                },
+                                 child: Container(
+                                  height: 70,
+                                  padding: EdgeInsets.only(left: 30, right: 30),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        height: 40,
+                                        width: 40,
+                                        decoration: BoxDecoration(
+                                          color: const Color.fromARGB(
+                                            255,
+                                            234,
+                                            232,
+                                            232,
+                                          ),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Icon(
+                                          Icons.logout,
+                                          color: Colors.grey,
+                                        ),
+                                      ),
+                                      SizedBox(width: 20),
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Text(
+                                            AppLocalizations.of(context)!.logout,
+                                            style: TextStyle(
+                                              fontSize: 17,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                                               ),
+                               ),
                             ],
                           ),
                         ),

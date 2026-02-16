@@ -2,8 +2,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_firebase_practice/auth_service.dart';
 import 'package:flutter_firebase_practice/homepage.dart';
+import 'package:flutter_firebase_practice/l10n/app_localizations.dart';
 import 'package:flutter_firebase_practice/static_data.dart';
 import 'package:flutter_firebase_practice/models/usermodel.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({Key? key}) : super(key: key);
@@ -16,6 +19,10 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   String? _errorMessage;
+ Future<void> setDataToSF ([String? userId]) async {
+  final SharedPreferences prefs = await SharedPreferences.getInstance();
+  await prefs.setString('action', userId!);
+ }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -37,7 +44,7 @@ class _LoginScreenState extends State<LoginScreen> {
               height: 40,
               child: Center(
                 child: Text(
-                  'Sign In with Email',
+                  AppLocalizations.of(context)!.signInWithEmail,
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                 ),
               ),
@@ -47,7 +54,7 @@ class _LoginScreenState extends State<LoginScreen> {
               padding: EdgeInsets.only(left: 30, right: 30),
               height: 40,
               child: Text(
-                'Get chatting with friends and family today by signing in our chat app !',
+               AppLocalizations.of(context)!.welcomeText,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12,
@@ -57,7 +64,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             SizedBox(height: 25),
             Center(
-              child: Container(
+              child: SizedBox(
                 height: 50,
                 width: 185,
                 child: Row(
@@ -160,7 +167,7 @@ class _LoginScreenState extends State<LoginScreen> {
               child: TextField(
                 controller: _emailController,
                 decoration: InputDecoration(
-                  labelText: "Your email",
+                  labelText: AppLocalizations.of(context)!.yourEmail,
                   alignLabelWithHint: true,
 
                   floatingLabelBehavior: FloatingLabelBehavior.always,
@@ -187,7 +194,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 controller: _passwordController,
                 obscureText: true,
                 decoration: InputDecoration(
-                  labelText: "Password",
+                  labelText: AppLocalizations.of(context)!.password,
                   alignLabelWithHint: true,
                   floatingLabelBehavior: FloatingLabelBehavior.always,
 
@@ -250,7 +257,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         .get();
                 if (snapshot.docs.isEmpty) {
                   setState(() {
-                    _errorMessage = "Invalid email or password!";
+                    _errorMessage = AppLocalizations.of(context)!.invalidEmailPassword;
                   });
                 } else {
                   UserModel model = UserModel.fromMap(
@@ -258,9 +265,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   );
                   print(model);
                   StaticData.model = model;
+                 setDataToSF(model.userId);
                   setState(() {
                     _errorMessage = null;
                   });
+                  
                   Navigator.pushReplacement(
                     context,
                     MaterialPageRoute(
@@ -278,7 +287,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 child: Center(
                   child: Text(
-                    'Log In',
+                   AppLocalizations.of(context)!.login,
                     style: TextStyle(
                       fontWeight: FontWeight.w500,
                       color: Colors.white,

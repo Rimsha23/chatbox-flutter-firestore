@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_firebase_practice/l10n/app_localizations.dart';
 
 import 'package:flutter_firebase_practice/models/friend_model.dart';
 import 'package:flutter_firebase_practice/models/req_model.dart';
@@ -73,7 +74,7 @@ class _RequestsState extends State<Requests> {
                     child: Icon(Icons.search, color: Colors.white, size: 30),
                   ),
                   Text(
-                    "Requests",
+                    AppLocalizations.of(context)!.requests,
                     style: TextStyle(
                       fontSize: 20,
                       color: Colors.white,

@@ -34,6 +34,8 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
+  flutter_localization: 
+  intl:
   firebase_core:
   firebase_auth: 
   google_sign_in: ^6.2.2
@@ -49,13 +51,23 @@ dependencies:
   http:
   path_provider: ^2.1.5
   sizer:
-  get: 
+  get: ^4.7.2 
   audioplayers: ^6.5.1
   record_mp3_plus: ^1.3.0
   geolocator: ^14.0.2
   google_maps_flutter: 
   geocoding: 
   url_launcher: 
+  flutter_polyline_points:  
+  google_maps_webservice: ^0.0.20-nullsafety.5
+  firebase_messaging:
+  flutter_local_notifications: 
+  timezone: 
+  provider: ^6.1.5+1
+  shared_preferences: ^2.5.3
+  flutter_webrtc: ^1.2.0
+  cloud_firestore_web: ^4.4.12
+ 
   
 
 
@@ -85,7 +97,7 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
-
+  generate: true
   # To add assets to your application, add an assets section, like this:
   assets:
      - assets/images/google.png
@@ -95,7 +107,7 @@ flutter:
      - assets/images/facebook.png
      - assets/images/apple.png
      - assets/audio/Notification.mp3
-
+  
 
 
 

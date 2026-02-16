@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_firebase_practice/l10n/app_localizations.dart';
 
 import 'package:flutter_firebase_practice/models/req_model.dart';
 
@@ -74,7 +75,7 @@ class _AllUsersState extends State<AllUsers> {
                     child: Icon(Icons.search, color: Colors.white, size: 30),
                   ),
                   Text(
-                    "All Users",
+                    AppLocalizations.of(context)!.users,
                     style: TextStyle(
                       fontSize: 20,
                       color: Colors.white,
@@ -85,8 +86,8 @@ class _AllUsersState extends State<AllUsers> {
                     radius: 20,
                     backgroundColor: Colors.blueAccent,
                     child: Text(
-                      widget.user!.name!.isNotEmpty == true
-                          ? widget.user!.name![0].toUpperCase()
+                      widget.user!.name.isNotEmpty == true
+                          ? widget.user!.name[0].toUpperCase()
                           : 'G',
                       style: TextStyle(
                         fontSize: 25,
@@ -138,7 +139,7 @@ class _AllUsersState extends State<AllUsers> {
                                           137,
                                         ),
                                         child: Text(
-                                          allUsers[index].name![0]
+                                          allUsers[index].name[0]
                                               .toUpperCase(),
                                           style: TextStyle(
                                             fontSize: 30,

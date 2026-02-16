@@ -1,6 +1,14 @@
 import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_firebase_practice/signin.dart';
+import 'package:flutter_firebase_practice/homepage.dart';
+import 'package:flutter_firebase_practice/language_page.dart';
+import 'package:flutter_firebase_practice/models/usermodel.dart';
+import 'package:flutter_firebase_practice/static_data.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -11,17 +19,47 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen> {
   @override
-  void initState() {
+   initState()  {
     super.initState();
-
-    Timer(const Duration(seconds: 2), () {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const Signin()),
-      );
-    });
+  
+getDatafromSF();
+    
+    
   }
+  Future<void> getDatafromSF() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final String? userId = prefs.getString('action');
 
+    if (userId != null) {
+      // User already logged in
+      QuerySnapshot snapshot = await FirebaseFirestore.instance
+          .collection('RimshaUsers')
+          .where('userId', isEqualTo: userId)
+          .get();
+
+      if (snapshot.docs.isNotEmpty) {
+        UserModel model = UserModel.fromMap(
+          snapshot.docs[0].data() as Map<String, dynamic>,
+        );
+        StaticData.model = model;
+
+       
+        await Future.delayed(const Duration(seconds: 2));
+
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => Homepage(user: model)),
+        );
+        return;
+      }
+    }
+
+    await Future.delayed(const Duration(seconds: 2));
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => const LanguagePage()),
+    );
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -52,3 +90,4 @@ class _SplashScreenState extends State<SplashScreen> {
     );
   }
 }
+

@@ -88,9 +88,9 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                 autoSpacing: true,
                 pageFling: true,
                 pageSnap: true,
-                onRender: (_pages) {
+                onRender: (pages) {
                   setState(() {
-                    pages = _pages;
+                    pages = pages;
                     _isLoading = false;
                   });
                 },

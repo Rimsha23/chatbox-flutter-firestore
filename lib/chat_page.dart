@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -8,12 +9,17 @@ import 'package:firebase_storage/firebase_storage.dart' as firebase_storage;
 import 'package:flutter/material.dart';
 import 'package:flutter_firebase_practice/audio_controllers.dart';
 import 'package:flutter_firebase_practice/audio_message_bubble.dart';
+import 'package:flutter_firebase_practice/components/audio_call_screen.dart';
+import 'package:flutter_firebase_practice/components/video_call_screen.dart';
+import 'package:flutter_firebase_practice/signaling.dart';
+import 'package:flutter_firebase_practice/map_screen.dart';
 import 'package:flutter_firebase_practice/models/message_model.dart';
 import 'package:flutter_firebase_practice/pdf_viewer_screen.dart';
 import 'package:flutter_firebase_practice/static_data.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
@@ -49,6 +55,7 @@ class _VideoAppState extends State<VideoApp> {
     _controller.dispose();
     super.dispose();
   }
+  
 
   @override
   Widget build(BuildContext context) {
@@ -97,6 +104,98 @@ class _VideoAppState extends State<VideoApp> {
     );
   }
 }
+class LiveLocationBubble extends StatelessWidget {
+  final MessageModel message;
+  final String chatId;
+  final VoidCallback onStopSharing;
+  bool isMe;
+  bool islocationsharing;
+
+  LiveLocationBubble(this.message, this.chatId,this.onStopSharing, this.isMe,this.islocationsharing, {Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<DocumentSnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection("Rimshachats")
+          .doc(chatId)
+          .collection("messages")
+          .doc(message.messageId) 
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData || !snapshot.data!.exists) {
+          return const SizedBox(
+            height: 150,
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        var data = snapshot.data!.data() as Map<String, dynamic>;
+        double lat = (data["latitude"] ?? 0).toDouble();
+        double lng = (data["longitude"] ?? 0).toDouble();
+        String address = data["address"] ;
+
+
+        return GestureDetector(
+          onTap: () async {
+           final String googleMapsUrl = 'https://www.google.com/maps/search/?api=1&query=${message.latitude},${message.longitude}';
+if (await canLaunchUrl(Uri.parse(googleMapsUrl))) {
+  await launchUrl(Uri.parse(googleMapsUrl), mode: LaunchMode.externalApplication);
+}
+          },
+          child: Container(
+            margin: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+              color: isMe ? Colors.blueAccent : Colors.teal,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.green, width: 1),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(
+                  height: 150,
+                  width: 250,
+                  child: GoogleMap(
+                    initialCameraPosition: CameraPosition(
+                      target: LatLng(lat, lng),
+                      zoom: 15,
+                    ),
+                    markers: {
+                      Marker(
+                        markerId: const MarkerId("Live Location"),
+                        position: LatLng(lat, lng),
+                        infoWindow: InfoWindow(title: address),
+                      ),
+                    },
+                    zoomControlsEnabled: false,
+                    liteModeEnabled: false, 
+                    myLocationButtonEnabled: false,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  "Live: $address",
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white
+                  ),
+                ),
+                if (islocationsharing) TextButton(onPressed: (){
+                  onStopSharing();
+                }, child: Text('Stop Sharing', style: TextStyle(color: Colors.red),)) else Text('Live location is stopped.')
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 
 class ChatScreen extends StatefulWidget {
   final String friendName;
@@ -111,6 +210,21 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   TextEditingController _messageController = TextEditingController();
+  StreamSubscription<Position>? _liveLocationStream;
+String? _liveLocationMsgId;
+bool isSharingLiveLocation = false;
+String? fcmToken;
+
+
+@override
+  void initState() {
+    super.initState();
+  
+   
+  }
+
+
+
 
   String createChatId(String userId, String friendId) {
     return userId.compareTo(friendId) < 0
@@ -161,9 +275,70 @@ class _ChatScreenState extends State<ChatScreen> {
           type == "location" ? "Location was sent" : _messageController.text,
       "updatedAt": FieldValue.serverTimestamp(),
     });
-
+   
+_sendNotification( StaticData.model!.userId ?? "",      
+  StaticData.model?.name ?? "Unknown", type,msg);
     _messageController.clear();
   }
+  Future<String?> _getRecipientFcmToken(String friendId) async {
+  try {
+    DocumentSnapshot doc = await FirebaseFirestore.instance
+        .collection('RimshaUsers')
+        .doc(friendId)
+        .get();
+
+    if (doc.exists && doc.data() != null) {
+      final userData = doc.data()! as Map<String, dynamic>;
+      return userData['fcmToken'] as String?;
+    }
+    return null;
+  } catch (e) {
+    print("Error fetching recipient token: $e");
+    return null;
+  }
+}
+
+  Future<void> _sendNotification(
+  String senderId,
+  String senderName,
+  String messageType,
+  String messageText,
+) async {
+  String? recipientToken = await _getRecipientFcmToken(widget.friendId);
+
+  if (recipientToken == null) {
+    print('Recipient token not found. Cannot send notification.');
+    return;
+  }
+
+  
+  try {
+    final url = Uri.parse("http://192.168.1.70:3000/sendNotification"); 
+   
+    final body = {
+      "token": recipientToken,
+      "senderId": senderId,
+      "senderName": senderName,
+      "messageType": messageType,
+      "text"       :messageText,
+     
+    };
+
+    final response = await http.post(
+      url,
+      headers: {"Content-Type": "application/json"},
+      body: jsonEncode(body),
+    );
+
+    if (response.statusCode == 200) {
+      print(" Notification sent: ${response.body}");
+    } else {
+      print(" Failed to send notification: ${response.body}");
+    }
+  } catch (e) {
+    print(" Error sending notification: $e");
+  }
+}
 
   File? _photo;
   final ImagePicker _picker = ImagePicker();
@@ -401,17 +576,100 @@ class _ChatScreenState extends State<ChatScreen> {
       debugPrint("Error sending location: $e");
     }
   }
+  Future<void> startLiveLocation(String chatId) async {
+  try {
+   
+    Position pos = await _getCurrentLocation();
+    List<Placemark> placemarks = await placemarkFromCoordinates(
+      pos.latitude,
+      pos.longitude,
+    );
+    String address = placemarks.isNotEmpty
+        ? "${placemarks.first.name}, ${placemarks.first.locality}"
+        : "Unknown location";
+
+  
+    String msgId = const Uuid().v4();
+    _liveLocationMsgId = msgId;
+
+  
+sendMessage(
+        "live location is sent",
+        'live location',
+        null,
+        pos.longitude,
+        pos.latitude,
+        address: address,
+      );
+
+   
+    _liveLocationStream = Geolocator.getPositionStream(
+      locationSettings: LocationSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: 3,
+      ),
+    ).listen((Position newPos) async {
+      List<Placemark> newPlacemark = await placemarkFromCoordinates(
+        newPos.latitude,
+        newPos.longitude,
+      );
+      String newAddress = newPlacemark.isNotEmpty
+          ? "${newPlacemark.first.name}, ${newPlacemark.first.locality}"
+          : "Unknown location";
+
+      await FirebaseFirestore.instance
+          .collection("Rimshachats")
+          .doc(chatId)
+          .collection("messages")
+          .doc(_liveLocationMsgId)
+          .update({
+        "latitude": newPos.latitude,
+        "longitude": newPos.longitude,
+        "address": newAddress,
+        "timestamp": DateTime.now().millisecondsSinceEpoch,
+      });
+    });
+
+    setState(() {
+      isSharingLiveLocation = true;
+    });
+  } catch (e) {
+    debugPrint("Error starting live location: $e");
+  }
+}
+
+Future<void> stopLiveLocation() async {
+  await _liveLocationStream?.cancel();
+  _liveLocationStream = null;
+   if (_liveLocationMsgId != null) {
+    String chatId = createChatId(
+      StaticData.model?.userId ?? '',
+      widget.friendId,
+    );
+    await FirebaseFirestore.instance
+        .collection("Rimshachats")
+        .doc(chatId)
+        .collection("messages")
+        .doc(_liveLocationMsgId)
+        .update({
+      "messageType": "location",
+      "text": "Live location sharing ended",
+      "timestamp": DateTime.now().millisecondsSinceEpoch,
+    });
+  }
+
+  setState(() {
+    isSharingLiveLocation = false;
+    _liveLocationMsgId = null;
+  });
+}
+
 
   Future<void> openMap(double latitude, double longitude) async {
-    final Uri googleMapsUrl = Uri.parse(
-      "https://www.google.com/maps/search/?api=1&query=$latitude,$longitude",
-    );
-
-    if (await canLaunchUrl(googleMapsUrl)) {
-      await launchUrl(googleMapsUrl, mode: LaunchMode.inAppWebView);
-    } else {
-      throw "Could not open Google Maps.";
-    }
+   final String googleMapsUrl = 'https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}';
+if (await canLaunchUrl(Uri.parse(googleMapsUrl))) {
+  await launchUrl(Uri.parse(googleMapsUrl), mode: LaunchMode.externalApplication);
+}
   }
 
   @override
@@ -419,7 +677,9 @@ class _ChatScreenState extends State<ChatScreen> {
     String chatId = createChatId(
       StaticData.model?.userId ?? '',
       widget.friendId,
+    
     );
+     final Signaling signaling = Signaling();
     return Scaffold(
       backgroundColor: Colors.grey[100],
       body: Column(
@@ -437,48 +697,135 @@ class _ChatScreenState extends State<ChatScreen> {
                 SizedBox(
                   width: 200,
                   child: Row(
-                    children: [
-                      InkWell(
-                        onTap: () {
-                          sendLocation();
-                        },
-                        child: CircleAvatar(
-                          radius: 20,
-                          backgroundColor: Colors.teal,
-                          child: Text(
-                            widget.friendName[0].toUpperCase(),
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 10),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.friendName,
-                            style: TextStyle(
-                              color: Colors.black,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            "Active now",
-                            style: TextStyle(color: Colors.grey, fontSize: 12),
-                          ),
-                        ],
-                      ),
-                    ],
+  children: [
+    CircleAvatar(
+      radius: 20,
+      backgroundColor: Colors.teal,
+      child: Text(
+        widget.friendName[0].toUpperCase(),
+        style: const TextStyle(
+          fontSize: 22,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
+        ),
+      ),
+    ),
+    const SizedBox(width: 10),
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              widget.friendName,
+              style: const TextStyle(
+                color: Colors.black,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 6),
+          
+            StreamBuilder<DocumentSnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection("RimshaUsers")
+                  .doc(widget.friendId)
+                  .snapshots(),
+              builder: (context, snapshot) {
+                if (!snapshot.hasData || !snapshot.data!.exists) {
+                  return const SizedBox();
+                }
+                var data = snapshot.data!.data() as Map<String, dynamic>;
+                bool isActive = data["isActive"] == true;
+
+                return Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: isActive ? Colors.green : Colors.grey,
+                    shape: BoxShape.circle,
                   ),
+                );
+              },
+            ),
+          ],
+        ),
+       
+        StreamBuilder<DocumentSnapshot>(
+          stream: FirebaseFirestore.instance
+              .collection("RimshaUsers")
+              .doc(widget.friendId)
+              .snapshots(),
+          builder: (context, snapshot) {
+            if (!snapshot.hasData || !snapshot.data!.exists) {
+              return const Text(
+                "Not Active",
+                style: TextStyle(color: Colors.grey, fontSize: 12),
+              );
+            }
+
+            var userData = snapshot.data!.data() as Map<String, dynamic>;
+            bool isActive = userData["isActive"] == true;
+
+            return Text(
+              isActive ? "Active now" : "Not Active",
+              style: TextStyle(
+                color: isActive ? Colors.green : Colors.grey,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+            );
+          },
+        ),
+      ],
+    ),
+  ],
+),
+
                 ),
-                Icon(Icons.call_outlined, color: Colors.black, size: 25),
-                SizedBox(width: 20),
-                Icon(Icons.videocam_outlined, color: Colors.black, size: 28),
+                
+InkWell(
+  onTap: () {
+    
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AudioCallScreen(
+          roomId: null, 
+          isCaller: true,
+          callerName: StaticData.model!.name,
+          receiverName: widget.friendName,
+          callerId: StaticData.model!.userId,
+          receiverId: widget.friendId,
+          
+        ),
+      ),
+    );
+  },
+  child: Icon(Icons.call_outlined, color: Colors.black, size: 25),
+),
+
+SizedBox(width: 20),
+
+InkWell(
+  onTap: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => VideoCallScreen(
+          roomId: null,
+          isCaller: true,
+          callerName: StaticData.model!.name,
+          receiverName: widget.friendName,
+          callerId: StaticData.model!.userId!,
+          receiverId: widget.friendId,
+        ),
+      ),
+    );
+  },
+  child: Icon(Icons.videocam_outlined, color: Colors.black, size: 28),
+),
+
               ],
             ),
           ),
@@ -505,10 +852,9 @@ class _ChatScreenState extends State<ChatScreen> {
                       docs[index].data() as Map<String, dynamic>,
                     );
                     bool isMe = msg.senderId == StaticData.model?.userId;
-                    final pdfName =
-                        msg.text != null
-                            ? basename(Uri.decodeFull(msg.text!))
-                            : "";
+                   final pdfName = msg.text != null
+    ? Uri.decodeComponent(basename(Uri.parse(msg.text!).path))
+    : "";
 
                     return Align(
                       alignment:
@@ -524,10 +870,13 @@ class _ChatScreenState extends State<ChatScreen> {
                             msg.messageType == "location"
                                 ? GestureDetector(
                                   onTap:
-                                      () => openMap(
-                                        msg.latitude ?? 0,
-                                        msg.longitude ?? 0,
-                                      ),
+                                  (){
+                                    Navigator.push(context, MaterialPageRoute(builder: (builder)=>MapScreen(destinationLatitude: msg.latitude!, destinationLongitude: msg.longitude!,)));
+                                  },
+                                      // () => openMap(
+                                      //   msg.latitude ?? 0,
+                                      //   msg.longitude ?? 0,
+                                      // ),
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
@@ -558,7 +907,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                             ),
                                           },
                                           zoomControlsEnabled: false,
-                                          liteModeEnabled: true,
+                                          liteModeEnabled: false,
                                           myLocationButtonEnabled: false,
                                         ),
                                       ),
@@ -573,6 +922,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                     ],
                                   ),
                                 )
+                                : msg.messageType == "live location" ?
+                                LiveLocationBubble(msg, chatId, stopLiveLocation, isMe, isSharingLiveLocation)
                                 : msg.messageType == "img"
                                 ? Image.network(msg.text ?? "", height: 120)
                                 : msg.messageType == "video"
@@ -612,7 +963,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                   msg.text ?? "",
                                   style: TextStyle(color: Colors.white),
                                 ),
-                      ),
+                      )
                     );
                   },
                 );
@@ -684,15 +1035,68 @@ class _ChatScreenState extends State<ChatScreen> {
                               ),
                             ),
                           ),
-                      InkWell(
-                        onTap: () {
-                          _uploadPdf();
-                        },
-                        child: Icon(
-                          Icons.sticky_note_2_outlined,
-                          color: Colors.grey,
-                        ),
-                      ),
+                      PopupMenuButton<int>(
+  icon: Icon(Icons.sticky_note_2_outlined, color: Colors.grey),
+  onSelected: (value) {
+    if (value == 1) {
+      _uploadPdf(); 
+    } else if (value == 2) {
+      
+      sendLocation();
+    }
+    else if (value == 3) {
+     if (isSharingLiveLocation) {
+      stopLiveLocation();
+    } else {
+      startLiveLocation(chatId);
+    }
+  
+    }
+  },
+  itemBuilder: (context) => [
+    
+    PopupMenuItem(
+      value: 1,
+      child: Row(
+        children:  [
+          Container(width:30, height: 30, decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.blue
+          ), child: Icon(Icons.picture_as_pdf, color: Colors.white, size: 18,)),
+          SizedBox(width: 8),
+          Text('Pdf', style: TextStyle(color: Colors.blue),)
+        ],
+      ),
+    ),
+    PopupMenuItem(
+      value: 2,
+      child: Row(
+        children: [
+           Container(width:30, height: 30, decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.grey
+          ), child: Icon(Icons.location_on, color: Colors.white, size: 18,)),
+           SizedBox(width: 8),
+          Text('current location', style: TextStyle(color: Colors.grey),)
+        ],
+      ),
+    ),
+     PopupMenuItem(
+      value: 3,
+      child: Row(
+        children: [
+           Container(width:30, height: 30, decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.green
+          ), child: Icon(Icons.location_on, color: Colors.white, size: 18,)),
+           SizedBox(width: 8),
+          Text('live location', style: TextStyle(color: Colors.green),)
+        ],
+      ),
+    ),
+  ],
+),
+
                       SizedBox(width: 10),
                     ],
                   ),

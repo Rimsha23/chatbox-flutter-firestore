@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_firebase_practice/l10n/app_localizations.dart';
 import 'package:flutter_firebase_practice/models/usermodel.dart';
 import 'package:uuid/uuid.dart';
 
@@ -41,7 +42,7 @@ class _CreateAccountState extends State<CreateAccount> {
               height: 40,
               child: Center(
                 child: Text(
-                  'Sign up with Email',
+                 AppLocalizations.of(context)!.signUpWithEmail,
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                 ),
               ),
@@ -51,7 +52,7 @@ class _CreateAccountState extends State<CreateAccount> {
               padding: EdgeInsets.only(left: 30, right: 30),
               height: 40,
               child: Text(
-                'Get chatting with friends and family today by signing up for our chat app !',
+                AppLocalizations.of(context)!.welcomeSignup,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12,
@@ -65,7 +66,7 @@ class _CreateAccountState extends State<CreateAccount> {
               child: TextField(
                 controller: _nameController,
                 decoration: InputDecoration(
-                  labelText: "Your name",
+                  labelText: AppLocalizations.of(context)!.name,
                   alignLabelWithHint: true,
                   floatingLabelBehavior: FloatingLabelBehavior.always,
 
@@ -89,7 +90,7 @@ class _CreateAccountState extends State<CreateAccount> {
               child: TextField(
                 controller: _emailController,
                 decoration: InputDecoration(
-                  labelText: "Your email",
+                  labelText: AppLocalizations.of(context)!.yourEmail,
                   alignLabelWithHint: true,
                   errorText: _emailExists ? "Email is already in use" : null,
                   floatingLabelBehavior: FloatingLabelBehavior.always,
@@ -116,7 +117,7 @@ class _CreateAccountState extends State<CreateAccount> {
                 controller: _passwordController,
                 obscureText: true,
                 decoration: InputDecoration(
-                  labelText: "Password",
+                  labelText: AppLocalizations.of(context)!.password,
                   alignLabelWithHint: true,
                   floatingLabelBehavior: FloatingLabelBehavior.always,
 
@@ -142,7 +143,7 @@ class _CreateAccountState extends State<CreateAccount> {
                 controller: _confirmPasswordController,
                 obscureText: true,
                 decoration: InputDecoration(
-                  labelText: "Confirm Password",
+                  labelText:AppLocalizations.of(context)!.confirmPassword,
                   alignLabelWithHint: true,
                   floatingLabelBehavior: FloatingLabelBehavior.always,
 
@@ -227,7 +228,7 @@ class _CreateAccountState extends State<CreateAccount> {
                 ),
                 child: Center(
                   child: Text(
-                    'Create an Account',
+                    AppLocalizations.of(context)!.signup,
                     style: TextStyle(
                       fontWeight: FontWeight.w500,
                       color: Color(0xFF797C7B),

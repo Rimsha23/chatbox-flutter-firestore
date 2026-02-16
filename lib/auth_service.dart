@@ -32,6 +32,7 @@ class AuthService {
       if (userCredential.user != null) {
         // Create a UserModel from Google info
         UserModel model = UserModel(
+          userId: userCredential.user!.uid,
           name: userCredential.user!.displayName ?? 'No Name',
           email: userCredential.user!.email ?? 'No Email',
           password: '', // optional, you can leave empty

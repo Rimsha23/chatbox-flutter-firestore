@@ -2,24 +2,37 @@
 import 'dart:convert';
 
 class UserModel {
-  String? name;
+  String name;
   String? email;
   String? password;
-  String? userId;
+  String userId;
+  String? fcmToken;
+  bool isActive; 
 
-  UserModel({this.name, this.email, this.password, this.userId});
+  UserModel({
+    required this.name,
+    this.email,
+    this.password,
+    required this.userId,
+    this.fcmToken,
+    this.isActive = false, 
+  });
 
   UserModel copyWith({
     String? name,
     String? email,
     String? password,
     String? userId,
+    String? fcmToken,
+    bool? isActive,
   }) {
     return UserModel(
       name: name ?? this.name,
       email: email ?? this.email,
       password: password ?? this.password,
       userId: userId ?? this.userId,
+      fcmToken: fcmToken ?? this.fcmToken,
+      isActive: isActive ?? this.isActive,
     );
   }
 
@@ -29,15 +42,19 @@ class UserModel {
       'email': email,
       'password': password,
       'userId': userId,
+      'fcmToken': fcmToken,
+      'isActive': isActive, 
     };
   }
 
   factory UserModel.fromMap(Map<String, dynamic> map) {
     return UserModel(
-      name: map['name'] != null ? map['name'] as String : null,
+      name: map['name']  as String ,
       email: map['email'] != null ? map['email'] as String : null,
       password: map['password'] != null ? map['password'] as String : null,
-      userId: map['userId'] != null ? map['userId'] as String : null,
+      userId:map['userId'] as String ,
+      fcmToken: map['fcmToken'] != null ? map['fcmToken'] as String : null,
+      isActive: map['isActive'] ?? false, 
     );
   }
 
@@ -48,7 +65,7 @@ class UserModel {
 
   @override
   String toString() {
-    return 'UserModel(name: $name, email: $email, password: $password, userId: $userId)';
+    return 'UserModel(name: $name, email: $email, password: $password, userId: $userId, fcmToken: $fcmToken, isActive: $isActive)';
   }
 
   @override
@@ -58,11 +75,18 @@ class UserModel {
     return other.name == name &&
         other.email == email &&
         other.password == password &&
-        other.userId == userId;
+        other.userId == userId &&
+        other.fcmToken == fcmToken &&
+        other.isActive == isActive;
   }
 
   @override
   int get hashCode {
-    return name.hashCode ^ email.hashCode ^ password.hashCode ^ userId.hashCode;
+    return name.hashCode ^
+        email.hashCode ^
+        password.hashCode ^
+        userId.hashCode ^
+        fcmToken.hashCode ^
+        isActive.hashCode;
   }
 }
